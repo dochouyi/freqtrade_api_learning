@@ -1,0 +1,38 @@
+version: '3.8'
+services:
+  freqtrade-producer:
+    image: freqtradeorg/freqtrade:stable
+    restart: unless-stopped
+    network_mode: host
+    container_name: freqtrade-producer
+    volumes:
+      - "./robot:/freqtrade/user_data"
+      - "/etc/timezone:/etc/timezone:ro"
+    command: >
+      trade
+      --logfile /freqtrade/user_data/logs/producer.log
+      --db-url sqlite:////freqtrade/user_data/db/trades_producer.sqlite
+      --config /freqtrade/user_data/config_producer.json
+      --strategy ProducerStrategy
+
+  freqtrade-consumer:
+    image: freqtradeorg/freqtrade:stable
+    container_name: freqtrade-consumer
+    network_mode: host
+    depends_on:
+      - freqtrade-producer
+    restart: unless-stopped
+    volumes:
+      - "./robot:/freqtrade/user_data"
+      - "/etc/timezone:/etc/timezone:ro"
+    command: >
+      trade
+      --logfile /freqtrade/user_data/logs/consumer.log
+      --db-url sqlite:////freqtrade/user_data/db/trades_consumer.sqlite
+      --config /freqtrade/user_data/config_consumer.json
+      --strategy ConsumerStrategy
+
+
+
+  #  docker compose -f docker-compose-producer_consumer.yml up
+  #  docker compose down
